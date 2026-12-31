@@ -3,1443 +3,259 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>わくわく町内会 - みんなのサロン</title>
-  <!-- Tailwind CSS の読み込み -->
-  <script src="[https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts (見やすいゴシック体 Noto Sans JP) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-  
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Noto Sans JP"', 'sans-serif'],
-          },
-          colors: {
-            cream: '#FAF6F0',      // 優しいクリーム色の背景
-            surface: '#FFFFFF',    // カードの白
-            ink: '#3E2F26',        // 濃い茶色のテキスト（高いコントラスト）
-            inkLight: '#6B584C',   // 補助テキスト
-            matcha: '#4A7C59',     // 安心感のある抹茶色
-            matchaLight: '#E8F3EB',// 薄い抹茶色
-            mikan: '#E67E22',      // 温かみのあるオレンジ
-            mikanLight: '#FDF0E4', // 薄いオレンジ
-            sakura: '#E06C75',     // いいね！の優しい赤・ピンク
-            borderWarm: '#E6DDD0', // 柔らかな境界線
-          }
-        }
-      }
-    }
-  </script>
+  <title>老人会SNS（Supabase版プロトタイプ）</title>
+
+  <!-- Supabase JS v2（</head> より前に配置） -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
-    /* 全体の基本設定 */
     body {
-      background-color: #E8E1D5;
-      color: #3E2F26;
-      font-family: "Noto Sans JP", sans-serif;
-      -webkit-tap-highlight-color: transparent;
+      font-family: system-ui, -apple-system, "Hiragino Sans", "Meiryo", sans-serif;
+      max-width: 720px;
+      margin: 24px auto;
+      padding: 0 16px;
+      line-height: 1.6;
+      color: #222;
+      background: #fafafa;
     }
-
-    /* 文字サイズ切り替え用クラス */
-    #app-container.font-normal-size {
+    section {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    h1, h2 { margin-top: 0; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    input, textarea, select, button {
       font-size: 16px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #bbb;
     }
-    #app-container.font-large-size {
-      font-size: 19px;
+    button {
+      background: #1f6feb;
+      color: #fff;
+      border: none;
+      cursor: pointer;
     }
-    #app-container.font-xlarge-size {
-      font-size: 22px;
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .item {
+      border-top: 1px solid #eee;
+      padding: 10px 0;
     }
-
-    /* いいね！ボタンの弾むアニメーション */
-    @keyframes popHeart {
-      0% { transform: scale(1); }
-      40% { transform: scale(1.25); }
-      70% { transform: scale(0.95); }
-      100% { transform: scale(1); }
-    }
-    .animate-pop {
-      animation: popHeart 0.4s ease-out;
-    }
-
-    /* トースト通知のアニメーション */
-    @keyframes slideDown {
-      0% { transform: translate(-50%, -100%); opacity: 0; }
-      15% { transform: translate(-50%, 0); opacity: 1; }
-      85% { transform: translate(-50%, 0); opacity: 1; }
-      100% { transform: translate(-50%, -100%); opacity: 0; }
-    }
-    .toast-animate {
-      animation: slideDown 3s ease-in-out forwards;
-    }
-
-    /* スクロールバーをスッキリさせる */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-
-    /* 画面切り替えのフェードイン */
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .fade-in {
-      animation: fadeIn 0.25s ease-out;
-    }
+    .meta { font-size: 13px; color: #666; }
+    #status { font-size: 14px; color: #0a5; min-height: 1.4em; }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="flex justify-center min-h-screen">
+<body>
+  <h1>老人会SNS（Supabase接続テスト・プロトタイプ）</h1>
+  <div id="status">初期化中...</div>
 
-  <!-- モバイル風フレーム（PCでは中央に表示し、スマホでは画面幅いっぱい） -->
-  <div id="app-container" class="font-large-size w-full max-w-[480px] bg-cream min-h-screen relative shadow-2xl flex flex-col border-x border-borderWarm">
-
-    <!-- トースト通知（alert()の代替） -->
-    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[440px] pointer-events-none hidden">
-      <div id="toast-message" class="bg-ink text-white font-bold px-6 py-4 rounded-2xl shadow-xl text-center border-2 border-mikan flex items-center justify-center gap-2 text-lg">
-        <!-- メッセージがここに入ります -->
-      </div>
+  <section>
+    <h2>1. みんなの投稿・ワンタップ気分</h2>
+    <div class="row">
+      <input id="post-user" type="text" placeholder="お名前（例: 佐藤）">
+      <select id="post-mood">
+        <option value="☀️ 元気">☀️ 元気</option>
+        <option value="🍵 ほっと一息">🍵 ほっと一息</option>
+        <option value="🚶 お出かけ">🚶 お出かけ</option>
+        <option value="🌧️ 少し疲れ気味">🌧️ 少し疲れ気味</option>
+      </select>
     </div>
-
-    <!-- 1. ヘッダー（固定） -->
-    <header class="sticky top-0 z-30 bg-surface border-b-2 border-borderWarm px-4 py-3 shadow-sm">
-      <div class="flex items-center justify-between gap-2">
-        <!-- アプリ名 -->
-        <div class="flex items-center gap-2">
-          <div class="w-10 h-10 bg-matcha text-white rounded-full flex items-center justify-center shrink-0 shadow-sm">
-            <!-- 家・花のアイコン SVG -->
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-            </svg>
-          </div>
-          <div>
-            <h1 class="font-black text-matcha leading-tight" style="font-size: 1.15em;">わくわく町内会</h1>
-            <p class="text-inkLight font-medium leading-tight" style="font-size: 0.72em;">
-              こんにちは、<span id="header-user-name" class="text-ink font-bold">田中 花子</span> さん
-            </p>
-          </div>
-        </div>
-
-        <!-- 文字サイズ変更ボタン -->
-        <button id="font-size-btn" onclick="cycleFontSize()" class="min-h-[48px] px-3 py-2 bg-mikanLight border-2 border-mikan text-ink rounded-xl font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition shrink-0">
-          <svg class="w-5 h-5 text-mikan" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14" />
-          </svg>
-          <span id="font-size-label" style="font-size: 0.8em;">文字：大</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- メインコンテンツ領域 -->
-    <main class="flex-1 overflow-y-auto px-4 pt-4 pb-28 no-scrollbar">
-
-      <!-- ===================================== -->
-      <!-- 画面A: みんなの投稿（ホーム） -->
-      <!-- ===================================== -->
-      <section id="view-home" class="fade-in space-y-5">
-        <!-- あいさつバナー -->
-        <div class="bg-matchaLight border-2 border-matcha/30 rounded-2xl p-4 flex items-center justify-between gap-3">
-          <div>
-            <p class="font-bold text-matcha" style="font-size: 0.95em;">きょうも いい一日にしましょう！</p>
-            <p class="text-inkLight mt-0.5" style="font-size: 0.8em;">ボタンを押すだけで、今の気分を共有できます。</p>
-          </div>
-          <span class="text-3xl shrink-0" aria-hidden="true">☀️</span>
-        </div>
-
-        <!-- ワンタップ気分共有エリア -->
-        <div class="bg-surface border-2 border-mikan/40 rounded-2xl p-4 shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="font-black text-ink flex items-center gap-1.5" style="font-size: 1em;">
-              <span>👇</span>
-              <span>いまの気分をぽんと共有</span>
-            </h2>
-            <span class="text-xs font-bold bg-mikanLight text-mikan px-2 py-1 rounded-lg">1タップOK</span>
-          </div>
-          <div id="mood-buttons-grid" class="grid grid-cols-5 gap-1.5">
-            <!-- JSで5つの気分ボタンを生成 -->
-          </div>
-        </div>
-
-        <!-- 投稿一覧コンテナ -->
-        <div id="posts-list" class="space-y-5">
-          <!-- JavaScriptでカードが生成されます -->
-        </div>
-      </section>
-
-      <!-- ===================================== -->
-      <!-- 画面B: 短文日記を書く（公開・非公開選択） -->
-      <!-- ===================================== -->
-      <section id="view-post" class="fade-in hidden space-y-5">
-        <div class="bg-surface border-2 border-borderWarm rounded-2xl p-5 shadow-sm">
-          <h2 class="font-black text-matcha flex items-center gap-2 mb-2" style="font-size: 1.2em;">
-            <span class="text-2xl">✏️</span>
-            <span>きょうの短文日記</span>
-          </h2>
-          <p class="text-inkLight mb-4" style="font-size: 0.88em;">
-            「何々の花を見た」「何を食べた」など、短いひとことで大丈夫です。
-          </p>
-
-          <!-- 気分えらび -->
-          <div class="mb-4">
-            <p class="font-bold text-ink mb-2" style="font-size: 0.92em;">1. いまの気分</p>
-            <div id="post-mood-selector" class="grid grid-cols-5 gap-1.5">
-              <!-- JSで生成 -->
-            </div>
-          </div>
-
-          <!-- テキスト入力欄 -->
-          <label for="post-text" class="block font-bold text-ink mb-2" style="font-size: 0.92em;">
-            2. ひとこと日記
-          </label>
-          <textarea id="post-text" rows="3" placeholder="例：公園でつばきの花を見ました。昼はおいしいおそばを食べました。" class="w-full p-4 rounded-2xl border-2 border-borderWarm bg-cream focus:bg-white focus:border-matcha focus:outline-none text-ink leading-relaxed resize-none" style="font-size: 0.95em;"></textarea>
-
-          <!-- 公開・非公開えらび -->
-          <div class="mt-4">
-            <p class="font-bold text-ink mb-2" style="font-size: 0.92em;">3. だれに見せますか？</p>
-            <div class="grid grid-cols-2 gap-3">
-              <button type="button" id="vis-public-btn" onclick="setDiaryVisibility(true)" class="min-h-[54px] border-2 border-matcha bg-matchaLight text-matcha font-black rounded-2xl flex flex-col items-center justify-center p-2 transition active:scale-95">
-                <span class="text-lg">🌏 みんなに公開</span>
-                <span style="font-size: 0.7em;">町内会のみんなに共有</span>
-              </button>
-              <button type="button" id="vis-private-btn" onclick="setDiaryVisibility(false)" class="min-h-[54px] border-2 border-borderWarm bg-cream text-inkLight font-bold rounded-2xl flex flex-col items-center justify-center p-2 transition active:scale-95">
-                <span class="text-lg">🔒 自分だけ</span>
-                <span style="font-size: 0.7em;">非公開（ふりかえり用）</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- 写真を選ぶセクション -->
-          <div class="mt-5">
-            <p class="font-bold text-ink mb-2" style="font-size: 0.95em;">写真をえらぶ（なくても大丈夫です）</p>
-            
-            <!-- 写真プレビュー -->
-            <div id="selected-photo-preview" class="hidden mb-3 relative rounded-2xl overflow-hidden border-2 border-matcha">
-              <img id="preview-img" src="" alt="選んだ写真" class="w-full h-52 object-cover">
-              <button onclick="clearSelectedPhoto()" class="absolute top-2 right-2 bg-ink/80 text-white font-bold px-3 py-2 rounded-xl min-h-[44px] flex items-center gap-1" style="font-size: 0.8em;">
-                ✕ はずす
-              </button>
-            </div>
-
-            <!-- 端末から選ぶボタン -->
-            <label class="w-full min-h-[54px] bg-white border-2 border-matcha text-matcha font-bold rounded-2xl flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition shadow-sm mb-3">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              <span>ご自身の写真を選ぶ</span>
-              <input type="file" accept="image/*" class="hidden" onchange="handleFileUpload(event)">
-            </label>
-
-            <!-- お試し用サンプル写真 -->
-            <div class="bg-cream p-3 rounded-2xl border border-borderWarm">
-              <p class="text-inkLight font-bold mb-2" style="font-size: 0.78em;">▼ おためし用の写真から選ぶこともできます</p>
-              <div class="grid grid-cols-3 gap-2">
-                <button type="button" onclick="selectSamplePhoto('https://placehold.co/600x400/F9D5E5/6B2D3E?text=%E6%A1%9C%E3%81%AE%E5%86%99%E7%9C%9F')" class="rounded-xl overflow-hidden border-2 border-transparent hover:border-mikan active:scale-95 transition">
-                  <img src="https://placehold.co/300x200/F9D5E5/6B2D3E?text=%E6%A1%9C" alt="桜" class="w-full h-16 object-cover">
-                </button>
-                <button type="button" onclick="selectSamplePhoto('https://placehold.co/600x400/E6F0D5/3D5925?text=%E3%81%8A%E8%8C%B6%E3%81%A8%E5%92%8C%E8%8F%93%E5%AD%90')" class="rounded-xl overflow-hidden border-2 border-transparent hover:border-mikan active:scale-95 transition">
-                  <img src="https://placehold.co/300x200/E6F0D5/3D5925?text=%E3%81%8A%E8%8C%B6" alt="お茶" class="w-full h-16 object-cover">
-                </button>
-                <button type="button" onclick="selectSamplePhoto('https://placehold.co/600x400/FCE4C4/7A4212?text=%E5%AE%B6%E5%BA%AD%E8%8F%9C%E5%9C%92')" class="rounded-xl overflow-hidden border-2 border-transparent hover:border-mikan active:scale-95 transition">
-                  <img src="https://placehold.co/300x200/FCE4C4/7A4212?text=%E3%83%88%E3%83%9E%E3%83%88" alt="トマト" class="w-full h-16 object-cover">
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- みんなに見せるボタン -->
-          <button onclick="submitNewPost()" id="submit-diary-btn" class="mt-6 w-full min-h-[60px] bg-mikan text-white font-black rounded-2xl shadow-md border-b-4 border-[#C26515] active:border-b-0 active:translate-y-1 transition flex items-center justify-center gap-2" style="font-size: 1.1em;">
-            <span>日記をのこす（みんなに公開）</span>
-            <span class="text-xl">📤</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- ===================================== -->
-      <!-- 画面E: 週間ふりかえり（Gemini API連携） -->
-      <!-- ===================================== -->
-      <section id="view-weekly" class="fade-in hidden space-y-5">
-        <div class="bg-matchaLight border-2 border-matcha/30 rounded-2xl p-4 flex items-center gap-3">
-          <span class="text-3xl shrink-0">📖</span>
-          <div>
-            <h2 class="font-black text-matcha" style="font-size: 1.1em;">1週間のふりかえり</h2>
-            <p class="text-inkLight" style="font-size: 0.8em;">気分と日記（非公開含む）を自動でまとめます。</p>
-          </div>
-        </div>
-
-        <!-- 今週の気分まとめ -->
-        <div class="bg-surface border-2 border-borderWarm rounded-2xl p-4 shadow-sm space-y-3">
-          <h3 class="font-black text-ink" style="font-size: 0.98em;">📊 今週の気分回数</h3>
-          <div id="weekly-mood-stats" class="grid grid-cols-5 gap-2 text-center">
-            <!-- JSで生成 -->
-          </div>
-        </div>
-
-        <!-- Geminiでまとめるエリア -->
-        <div class="bg-surface border-2 border-mikan/40 rounded-2xl p-4 shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="font-black text-ink" style="font-size: 0.98em;">✨ 週間まとめを作成・修正</h3>
-            <span class="text-xs font-bold bg-mikanLight text-mikan px-2 py-1 rounded-lg">AIお手伝い</span>
-          </div>
-          <p class="text-inkLight" style="font-size: 0.82em;">下のボタンを押すと、あなたの1週間の日記と気分から優しい記録文をつくります。</p>
-
-          <button id="generate-weekly-btn" onclick="generateWeeklySummary()" class="w-full min-h-[56px] bg-mikan text-white font-black rounded-2xl shadow-md border-b-4 border-[#C26515] active:border-b-0 active:translate-y-1 transition flex items-center justify-center gap-2">
-            <span>🤖 Geminiで1週間をまとめる</span>
-          </button>
-
-          <!-- 読み込み中表示 -->
-          <div id="weekly-loading" class="hidden text-center py-4 bg-cream rounded-xl border border-borderWarm">
-            <p class="font-bold text-mikan animate-pulse">あたたかい記録文をつくっています...</p>
-          </div>
-
-          <!-- 編集・修正用テキストエリア -->
-          <div id="weekly-editor-area" class="space-y-3 pt-2">
-            <label for="weekly-summary-text" class="block font-bold text-ink" style="font-size: 0.85em;">できた記録文（自由に書き直せます）</label>
-            <textarea id="weekly-summary-text" rows="5" placeholder="ここに1週間のまとめが表示されます。ボタンで自動作成することも、ご自身で書くこともできます。" class="w-full p-4 rounded-2xl border-2 border-borderWarm bg-cream focus:bg-white focus:border-matcha focus:outline-none text-ink leading-relaxed"></textarea>
-            <button onclick="saveWeeklyRecord()" class="w-full min-h-[54px] bg-matcha text-white font-black rounded-2xl shadow-md border-b-4 border-[#365B41] active:border-b-0 active:translate-y-1 transition flex items-center justify-center gap-2">
-              <span>💾 この週間記録を保存する</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- 保存済みの週間記録リスト -->
-        <div class="space-y-3">
-          <h3 class="font-black text-ink px-1" style="font-size: 1em;">📚 保存した週間記録</h3>
-          <div id="saved-weekly-list" class="space-y-3">
-            <!-- JSで生成 -->
-          </div>
-        </div>
-
-        <!-- 自分の短文日記一覧（公開・非公開すべて） -->
-        <div class="space-y-3">
-          <h3 class="font-black text-ink px-1" style="font-size: 1em;">📝 あなたの短文日記（非公開も表示）</h3>
-          <div id="my-diaries-list" class="space-y-2">
-            <!-- JSで生成 -->
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================================== -->
-      <!-- 画面C: お知らせ（回覧板・行事予定） -->
-      <!-- ===================================== -->
-      <section id="view-notice" class="fade-in hidden space-y-4">
-        <div class="bg-mikanLight border-2 border-mikan/30 rounded-2xl p-4 flex items-center gap-3">
-          <span class="text-3xl shrink-0">📢</span>
-          <div>
-            <h2 class="font-black text-ink" style="font-size: 1.1em;">回覧板・行事予定</h2>
-            <p class="text-inkLight" style="font-size: 0.8em;">「参加します」ボタンを押すと、町内会に連絡できます。</p>
-          </div>
-        </div>
-
-        <!-- お知らせ一覧コンテナ -->
-        <div id="notices-list" class="space-y-4">
-          <!-- JavaScriptで生成されます -->
-        </div>
-      </section>
-
-      <!-- ===================================== -->
-      <!-- 画面D: マイページ -->
-      <!-- ===================================== -->
-      <section id="view-profile" class="fade-in hidden space-y-5">
-        <div class="bg-surface border-2 border-borderWarm rounded-2xl p-5 shadow-sm text-center">
-          <div class="w-24 h-24 mx-auto bg-matchaLight border-4 border-matcha rounded-full flex items-center justify-center text-5xl mb-3">
-            👵
-          </div>
-          <h2 id="profile-display-name" class="font-black text-ink" style="font-size: 1.3em;">田中 花子 さん</h2>
-          <p id="profile-display-bio" class="text-inkLight mt-2 bg-cream p-3 rounded-xl border border-borderWarm leading-relaxed" style="font-size: 0.9em;">
-            お花を育てることと、朝のラジオ体操が大好きです。どうぞよろしくお願いします！
-          </p>
-
-          <!-- アカウント切り替え（あいことば）ボタン -->
-          <button type="button" onclick="openAccountModal()" class="mt-4 w-full min-h-[52px] bg-mikanLight border-2 border-mikan text-ink font-black rounded-2xl shadow-sm active:scale-95 transition flex items-center justify-center gap-2">
-            <span>🔄</span>
-            <span>べつの人にかえる（あいことば）</span>
-          </button>
-
-          <!-- 記録の数字 -->
-          <div class="grid grid-cols-2 gap-3 mt-5">
-            <div class="bg-mikanLight border-2 border-mikan/30 rounded-2xl p-4">
-              <p class="text-inkLight font-bold" style="font-size: 0.8em;">あなたの投稿</p>
-              <p class="font-black text-mikan mt-1" style="font-size: 1.6em;"><span id="stat-posts">0</span><span class="text-base ml-1">件</span></p>
-            </div>
-            <div class="bg-rose-50 border-2 border-sakura/30 rounded-2xl p-4">
-              <p class="text-inkLight font-bold" style="font-size: 0.8em;">もらった<br>うれしいね！</p>
-              <p class="font-black text-sakura mt-1" style="font-size: 1.6em;"><span id="stat-likes">0</span><span class="text-base ml-1">回</span></p>
-            </div>
-          </div>
-        </div>
-
-        <!-- 自己紹介の編集フォーム -->
-        <div class="bg-surface border-2 border-borderWarm rounded-2xl p-5 shadow-sm">
-          <h3 class="font-black text-matcha mb-4 flex items-center gap-2" style="font-size: 1.05em;">
-            <span>⚙️</span>
-            <span>お名前・ごあいさつを変える</span>
-          </h3>
-
-          <div class="space-y-4">
-            <div>
-              <label for="edit-name" class="block font-bold text-ink mb-1" style="font-size: 0.9em;">お名前</label>
-              <input id="edit-name" type="text" value="田中 花子" class="w-full min-h-[50px] px-4 rounded-xl border-2 border-borderWarm bg-cream focus:bg-white focus:border-matcha focus:outline-none text-ink font-bold">
-            </div>
-
-            <div>
-              <label for="edit-bio" class="block font-bold text-ink mb-1" style="font-size: 0.9em;">ひとことごあいさつ</label>
-              <textarea id="edit-bio" rows="3" class="w-full p-4 rounded-xl border-2 border-borderWarm bg-cream focus:bg-white focus:border-matcha focus:outline-none text-ink leading-relaxed resize-none">お花を育てることと、朝のラジオ体操が大好きです。どうぞよろしくお願いします！</textarea>
-            </div>
-
-            <button onclick="saveProfile()" class="w-full min-h-[54px] bg-matcha text-white font-black rounded-2xl shadow-md border-b-4 border-[#365B41] active:border-b-0 active:translate-y-1 transition">
-              この内容で保存する
-            </button>
-          </div>
-        </div>
-      </section>
-
-    </main>
-
-    <!-- 2. ボトムナビゲーション（画面下部に固定） -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-surface border-t-2 border-borderWarm shadow-[0_-4px_12px_rgba(0,0,0,0.06)] z-30 px-1.5 py-2">
-      <div class="grid grid-cols-5 gap-1 items-end">
-        <!-- みんなの投稿 -->
-        <button onclick="switchTab('home')" id="nav-home" class="nav-btn min-h-[60px] flex flex-col items-center justify-center rounded-xl transition bg-matchaLight text-matcha font-bold">
-          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-          </svg>
-          <span style="font-size: 0.62em; line-height: 1.1;">ホーム</span>
-        </button>
-
-        <!-- ふりかえり -->
-        <button onclick="switchTab('weekly')" id="nav-weekly" class="nav-btn min-h-[60px] flex flex-col items-center justify-center rounded-xl transition text-inkLight font-bold hover:bg-cream">
-          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-          </svg>
-          <span style="font-size: 0.62em; line-height: 1.1;">ふりかえり</span>
-        </button>
-
-        <!-- 日記を書く（目立つボタン） -->
-        <button onclick="switchTab('post')" id="nav-post" class="nav-btn min-h-[68px] -mt-3 flex flex-col items-center justify-center rounded-2xl transition bg-mikan text-white font-black shadow-lg border-b-4 border-[#C26515] active:translate-y-0.5">
-          <svg class="w-7 h-7 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          <span style="font-size: 0.68em; line-height: 1.1;">日記を書く</span>
-        </button>
-
-        <!-- お知らせ -->
-        <button onclick="switchTab('notice')" id="nav-notice" class="nav-btn min-h-[60px] flex flex-col items-center justify-center rounded-xl transition text-inkLight font-bold hover:bg-cream">
-          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
-          </svg>
-          <span style="font-size: 0.62em; line-height: 1.1;">お知らせ</span>
-        </button>
-
-        <!-- マイページ -->
-        <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn min-h-[60px] flex flex-col items-center justify-center rounded-xl transition text-inkLight font-bold hover:bg-cream">
-          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-          <span style="font-size: 0.62em; line-height: 1.1;">マイページ</span>
-        </button>
-      </div>
-    </nav>
-
-    <!-- アカウント切り替えモーダル（あいことばアイコン1つ） -->
-    <div id="account-modal" class="fixed inset-0 z-50 bg-ink/50 hidden flex items-center justify-center p-4">
-      <div class="bg-surface border-2 border-borderWarm rounded-3xl w-full max-w-[420px] p-5 shadow-2xl space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="font-black text-matcha" style="font-size: 1.15em;">🔄 アカウントをきりかえる</h3>
-          <button type="button" onclick="closeAccountModal()" class="w-10 h-10 rounded-full bg-cream border border-borderWarm font-bold text-ink">✕</button>
-        </div>
-
-        <p class="text-inkLight" style="font-size: 0.85em;">
-          お名前をえらんで、あなたの「あいことば（絵文字1つ）」を押してください。
-        </p>
-
-        <div>
-          <p class="font-bold text-ink mb-2" style="font-size: 0.9em;">1. お名前</p>
-          <input id="login-name-input" type="text" placeholder="例：田中 花子" class="w-full min-h-[50px] px-4 rounded-xl border-2 border-borderWarm bg-cream focus:bg-white focus:border-matcha focus:outline-none text-ink font-bold">
-        </div>
-
-        <div>
-          <p class="font-bold text-ink mb-2" style="font-size: 0.9em;">2. あいことば（1つえらぶ）</p>
-          <div id="passicon-grid" class="grid grid-cols-3 gap-2">
-            <!-- JSで花や食べ物のアイコンを生成 -->
-          </div>
-        </div>
-
-        <p id="login-error-msg" class="text-sakura font-bold text-center hidden" style="font-size: 0.85em;"></p>
-
-        <button type="button" onclick="submitAccountSwitch()" class="w-full min-h-[54px] bg-matcha text-white font-black rounded-2xl shadow-md border-b-4 border-[#365B41] active:border-b-0 active:translate-y-1 transition">
-          このアカウントではじめる
-        </button>
-      </div>
+    <div class="row">
+      <input id="post-content" type="text" style="flex:1" placeholder="ひとこと投稿">
+      <button id="post-submit" type="button">投稿する</button>
     </div>
+    <div id="posts-list"></div>
+  </section>
 
-  </div>
+  <section>
+    <h2>2. 短文日記</h2>
+    <div class="row">
+      <input id="diary-user" type="text" placeholder="お名前">
+      <select id="diary-mood">
+        <option value="☀️">☀️</option>
+        <option value="😊">😊</option>
+        <option value="🍃">🍃</option>
+      </select>
+      <select id="diary-visibility">
+        <option value="public">みんなに公開</option>
+        <option value="private">自分だけ（非公開）</option>
+      </select>
+    </div>
+    <div class="row">
+      <textarea id="diary-content" rows="3" style="width:100%" placeholder="今日あったこと"></textarea>
+    </div>
+    <button id="diary-submit" type="button">日記を保存</button>
+    <div id="diaries-list"></div>
+  </section>
 
   <script>
-    // ==============================
-    // アプリの状態・サンプルデータ
-    // ==============================
-    // GASのウェブアプリとして開かれているかを判定
-    const isGAS = typeof google !== 'undefined' && google.script && google.script.run;
+    // ★ ここに Supabase の API URL と Publishable key を入れる
+    const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "YOUR_PUBLISHABLE_KEY";
 
-    // あいことば用アイコン（花や食べ物）
-    const passIcons = [
-      { id: 'sakura',   emoji: '🌸', label: 'さくら' },
-      { id: 'tulip',    emoji: '🌷', label: 'チューリップ' },
-      { id: 'mikan',    emoji: '🍊', label: 'みかん' },
-      { id: 'apple',    emoji: '🍎', label: 'りんご' },
-      { id: 'onigiri',  emoji: '🍙', label: 'おにぎり' },
-      { id: 'tea',      emoji: '🍵', label: 'おちゃ' }
-    ];
-    let selectedPassIcon = 'sakura';
+    const statusEl = document.getElementById("status");
 
-    // ローカル動作確認用のサンプルユーザー（GAS環境では users シートを参照）
-    const localUsers = [
-      { name: '田中 花子', avatar: '👵', passIcon: 'sakura',  bio: 'お花を育てることと、朝のラジオ体操が大好きです。どうぞよろしくお願いします！' },
-      { name: '佐藤 健一', avatar: '👴', passIcon: 'mikan',   bio: '公園の散歩と写真が趣味です。よろしくお願いします。' },
-      { name: '鈴木 節子', avatar: '👵', passIcon: 'onigiri', bio: '料理やお菓子づくりが好きです。' }
-    ];
+    function setStatus(msg, isError = false) {
+      statusEl.textContent = msg;
+      statusEl.style.color = isError ? "#c62828" : "#0a5";
+    }
 
-    let currentUser = {
-      name: '田中 花子',
-      bio: 'お花を育てることと、朝のラジオ体操が大好きです。どうぞよろしくお願いします！',
-      avatar: '👵'
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      setStatus("Supabase JS が読み込めませんでした。CDNや通信を確認してください。", true);
+      throw new Error("window.supabase is undefined");
+    }
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    // --- DB操作ラッパー（GASの google.script.run 代替） ---
+    const dbApi = {
+      async fetchPosts() {
+        const { data, error } = await sb
+          .from("posts")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(30);
+        if (error) throw error;
+        return data ?? [];
+      },
+      async createPost({ user_name, mood, content }) {
+        const { data, error } = await sb
+          .from("posts")
+          .insert([{ user_name, mood, content }])
+          .select();
+        if (error) throw error;
+        return data;
+      },
+      async fetchDiaries() {
+        const { data, error } = await sb
+          .from("diaries")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(30);
+        if (error) throw error;
+        return data ?? [];
+      },
+      async createDiary({ user_name, mood, content, visibility }) {
+        const { data, error } = await sb
+          .from("diaries")
+          .insert([{ user_name, mood, content, visibility }])
+          .select();
+        if (error) throw error;
+        return data;
+      },
+      async upsertUser({ name, icon, avatar = "👤" }) {
+        const { data, error } = await sb
+          .from("users")
+          .upsert([{ name, icon, avatar }], { onConflict: "name" })
+          .select();
+        if (error) throw error;
+        return data;
+      },
+      async fetchWeeklyReviews() {
+        const { data, error } = await sb
+          .from("weekly_reviews")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(10);
+        if (error) throw error;
+        return data ?? [];
+      }
     };
 
-    // 文字サイズの状態 (0: ふつう, 1: 大, 2: 特大)
-    const fontSizes = [
-      { class: 'font-normal-size', label: '文字：ふつう' },
-      { class: 'font-large-size',  label: '文字：大' },
-      { class: 'font-xlarge-size', label: '文字：特大' }
-    ];
-    let currentFontIndex = 1; // 初期値は「大」
-
-    // 気分アイコンの定義
-    const moodOptions = [
-      { id: 'happy',   emoji: '😊', label: 'うれしい', color: 'bg-orange-50 border-orange-300 text-orange-800' },
-      { id: 'fun',     emoji: '😆', label: 'たのしい', color: 'bg-yellow-50 border-yellow-300 text-yellow-800' },
-      { id: 'calm',    emoji: '🍵', label: 'ほっと',   color: 'bg-green-50 border-green-300 text-green-800' },
-      { id: 'tired',   emoji: '💦', label: 'しんどい', color: 'bg-purple-50 border-purple-300 text-purple-800' },
-      { id: 'sad',     emoji: '😢', label: 'かなしい', color: 'bg-blue-50 border-blue-300 text-blue-800' }
-    ];
-
-    // みんなの投稿サンプルデータ
-    let posts = [
-      {
-        id: 1,
-        author: '佐藤 健一',
-        avatar: '👴',
-        time: '2時間前',
-        mood: 'happy',
-        isPublic: true,
-        content: '今朝の公園の桜です。少しつぼみがふくらんできましたよ。春の訪れが楽しみですね。みなさんも暖かくしてお過ごしください。',
-        image: 'https://placehold.co/600x400/FADADD/7A2E3A?text=%E5%85%AC%E5%9C%92%E3%81%AE%E6%A1%9C%EF%BC%88%E3%81%8A%E3%81%9F%E3%82%81%E3%81%97%E5%86%99%E7%9C%9F%EF%BC%89',
-        likes: 8,
-        likedByMe: false,
-        isMine: false,
-        comments: [
-          { author: '鈴木 節子', text: '素敵ですね！' }
-        ],
-        showComments: false
-      },
-      {
-        id: 2,
-        author: '鈴木 節子',
-        avatar: '👵',
-        time: '昨日 15:30',
-        mood: 'fun',
-        isPublic: true,
-        content: 'お彼岸に向けて、手作りのおはぎを作りました。きなことあんこ、どちらも美味しくできました。お茶と一緒にいかがですか？',
-        image: 'https://placehold.co/600x400/EFE0C9/5C3A21?text=%E6%89%8B%E4%BD%9C%E3%82%8A%E3%81%AE%E3%81%8A%E3%81%AF%E3%81%8E',
-        likes: 12,
-        likedByMe: true,
-        isMine: false,
-        comments: [
-          { author: '高橋 誠', text: '美味しそうです！' }
-        ],
-        showComments: false
-      },
-      {
-        id: 3,
-        author: '高橋 誠',
-        avatar: '🧓',
-        time: '昨日 07:15',
-        mood: 'calm',
-        isPublic: true,
-        content: '今朝も6時半からラジオ体操に行ってきました！今日は15人も集まって、いい汗をかきました。終わったあとの挨拶が気持ちいいですね。',
-        image: null,
-        likes: 6,
-        likedByMe: false,
-        isMine: false,
-        comments: [],
-        showComments: false
-      },
-      {
-        id: 4,
-        author: '田中 花子',
-        avatar: '👵',
-        time: 'おととい',
-        mood: 'happy',
-        isPublic: true,
-        content: 'お庭の鉢植えミニトマト、無事に赤くなってきました。毎日お水をあげるのが楽しみです。',
-        image: 'https://placehold.co/600x400/F9D3C2/7D2A15?text=%E5%AE%B6%E5%BA%AD%E8%8F%9C%E5%9C%92%E3%81%AE%E3%83%88%E3%83%9E%E3%83%88',
-        likes: 9,
-        likedByMe: false,
-        isMine: true,
-        comments: [],
-        showComments: false
-      }
-    ];
-
-    // 自分の非公開含む1週間分の短文日記・気分ログ（サンプル）
-    let myDiaryLogs = [
-      { id: 101, date: '12/22（火）', mood: 'happy', text: '散歩道で赤いツバキの花を見ました。きれいでした。', isPublic: true },
-      { id: 102, date: '12/23（水）', mood: 'tired', text: '少し腰が重かったので、家でのんびりお茶を飲みました。', isPublic: false },
-      { id: 103, date: '12/25（金）', mood: 'fun',   text: 'お昼に温かいきつねうどんを食べました。おいしかったです。', isPublic: true },
-      { id: 104, date: '12/26（土）', mood: 'calm',  text: 'お庭のミニトマトに水をあげました。', isPublic: true }
-    ];
-
-    // 保存済みの週間記録リスト
-    let savedWeeklyRecords = [
-      {
-        id: 201,
-        range: '12/14 〜 12/20 の記録',
-        summary: '先週は「うれしい」と「ほっと」した日が多かった一週間でしたね。お庭のお花のお世話や、美味しいお茶の時間など、穏やかな毎日を過ごされました。今週も無理のないペースでお過ごしくださいね。'
-      }
-    ];
-
-    // お知らせ（回覧板・行事予定）のサンプルデータ
-    let notices = [
-      {
-        id: 1,
-        type: '行事予定',
-        title: '年末のお茶会＆おしゃべりサロン',
-        date: '12月28日（月）14:00〜16:00',
-        place: '町内会館 1階ホール',
-        desc: '温かいお茶とお菓子を用意してお待ちしています。今年あった楽しいことなどを気軽にお話ししましょう。',
-        canJoin: true,
-        joined: false
-      },
-      {
-        id: 2,
-        type: '大切なお知らせ',
-        title: '年末年始のゴミ収集について',
-        date: '12月29日（火）〜1月3日（日）',
-        place: '各集積所',
-        desc: '年末年始はゴミの収集がお休みになります。今年最後の燃えるゴミの日は12月28日（月）です。お間違えのないようにお出しください。',
-        canJoin: false,
-        joined: false
-      },
-      {
-        id: 3,
-        type: '行事予定',
-        title: '朝のラジオ体操',
-        date: '毎日 朝6:30〜6:45',
-        place: 'さくら公園 広場',
-        desc: '寒い日が続きますが、無理のない範囲でご参加ください。防寒対策をしっかりとお願いします。',
-        canJoin: true,
-        joined: true
-      }
-    ];
-
-    // 投稿画面で選択中の状態
-    let selectedPhotoUrl = null;
-    let selectedPostMood = 'happy';
-    let selectedIsPublic = true;
-    const quickComments = [
-      '素敵ですね！',
-      '美味しそうです！',
-      'お気をつけて！',
-      'ありがとうございます'
-    ];
-
-    // ==============================
-    // 共通UI・トースト通知
-    // ==============================
-    let toastTimer = null;
-    function showToast(message) {
-      const container = document.getElementById('toast-container');
-      const msgEl = document.getElementById('toast-message');
-      msgEl.textContent = message;
-      container.classList.remove('hidden');
-      
-      // アニメーションリセット
-      msgEl.classList.remove('toast-animate');
-      void msgEl.offsetWidth;
-      msgEl.classList.add('toast-animate');
-
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        container.classList.add('hidden');
-      }, 3000);
+    // --- 描画処理 ---
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
     }
 
-    // 文字サイズの切り替え
-    function cycleFontSize() {
-      const app = document.getElementById('app-container');
-      app.classList.remove(fontSizes[currentFontIndex].class);
-      currentFontIndex = (currentFontIndex + 1) % fontSizes.length;
-      app.classList.add(fontSizes[currentFontIndex].class);
-      document.getElementById('font-size-label').textContent = fontSizes[currentFontIndex].label;
-      showToast(`文字の大きさを「${fontSizes[currentFontIndex].label.replace('文字：', '')}」にしました`);
-    }
-
-    // 画面（タブ）の切り替え
-    function switchTab(tabName) {
-      const views = ['home', 'weekly', 'post', 'notice', 'profile'];
-      views.forEach(v => {
-        document.getElementById(`view-${v}`).classList.add('hidden');
-        const btn = document.getElementById(`nav-${v}`);
-        if (v !== 'post') {
-          btn.classList.remove('bg-matchaLight', 'text-matcha');
-          btn.classList.add('text-inkLight');
-        }
-      });
-
-      document.getElementById(`view-${tabName}`).classList.remove('hidden');
-      if (tabName !== 'post') {
-        const activeBtn = document.getElementById(`nav-${tabName}`);
-        activeBtn.classList.add('bg-matchaLight', 'text-matcha');
-        activeBtn.classList.remove('text-inkLight');
-      }
-
-      if (tabName === 'profile') {
-        updateProfileStats();
-      } else if (tabName === 'weekly') {
-        renderWeeklyView();
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // ==============================
-    // ワンタップ気分共有
-    // ==============================
-    function renderMoodButtons() {
-      const homeGrid = document.getElementById('mood-buttons-grid');
-      if (homeGrid) {
-        homeGrid.innerHTML = moodOptions.map(m => `
-          <button type="button" onclick="shareQuickMood('${m.id}')" class="min-h-[68px] border-2 ${m.color} rounded-2xl flex flex-col items-center justify-center p-1 shadow-sm active:scale-90 transition">
-            <span class="text-2xl leading-none mb-1">${m.emoji}</span>
-            <span class="font-bold leading-none" style="font-size: 0.65em;">${m.label}</span>
-          </button>
-        `).join('');
-      }
-
-      const postGrid = document.getElementById('post-mood-selector');
-      if (postGrid) {
-        postGrid.innerHTML = moodOptions.map(m => {
-          const isSelected = selectedPostMood === m.id;
-          const borderCls = isSelected ? 'border-matcha bg-matchaLight ring-2 ring-matcha/40' : 'border-borderWarm bg-cream';
-          return `
-            <button type="button" onclick="selectPostMood('${m.id}')" class="min-h-[60px] border-2 ${borderCls} rounded-2xl flex flex-col items-center justify-center p-1 transition active:scale-95">
-              <span class="text-xl leading-none mb-1">${m.emoji}</span>
-              <span class="font-bold leading-none text-ink" style="font-size: 0.62em;">${m.label}</span>
-            </button>
-          `;
-        }).join('');
-      }
-    }
-
-    function shareQuickMood(moodId) {
-      const mood = moodOptions.find(m => m.id === moodId);
-      if (!mood) return;
-
-      const now = new Date();
-      const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
-
-      // みんなの投稿へ即時追加（画面を先に更新して待たせない）
-      posts.unshift({
-        id: Date.now(),
-        author: currentUser.name,
-        avatar: currentUser.avatar,
-        time: 'たった今',
-        mood: mood.id,
-        isPublic: true,
-        content: `いまの気分は「${mood.label}」です。${mood.emoji}`,
-        image: null,
-        likes: 0,
-        likedByMe: false,
-        isMine: true,
-        comments: [],
-        showComments: false
-      });
-
-      // 週間ふりかえり用のログにも記録
-      myDiaryLogs.unshift({
-        id: Date.now(),
-        date: `${dateStr}（今日）`,
-        mood: mood.id,
-        text: `（気分アイコン共有：${mood.label}）`,
-        isPublic: true
-      });
-
-      renderPosts();
-      showToast(`「${mood.label} ${mood.emoji}」をみんなに共有しました！`);
-
-      // GAS環境ならスプレッドシートにも保存
-      if (isGAS) {
-        google.script.run
-          .withFailureHandler(err => showToast('保存エラー：' + err.message))
-          .addQuickMood({
-            author: currentUser.name,
-            avatar: currentUser.avatar,
-            mood: mood.id,
-            moodLabel: mood.label,
-            moodEmoji: mood.emoji
-          });
-      }
-    }
-
-    // ==============================
-    // ホーム（みんなの投稿）描画
-    // ==============================
-    function renderPosts() {
-      const container = document.getElementById('posts-list');
-      container.innerHTML = '';
-
-      posts.forEach(post => {
-        const card = document.createElement('article');
-        card.className = 'bg-surface border-2 border-borderWarm rounded-2xl p-4 shadow-sm space-y-3';
-
-        const moodObj = moodOptions.find(m => m.id === post.mood);
-        const moodBadgeHtml = moodObj
-          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border ${moodObj.color} font-bold" style="font-size: 0.72em;">${moodObj.emoji} ${moodObj.label}</span>`
-          : '';
-
-        // 画像表示HTMLの定義
-        const imageHtml = post.image
-          ? `<div class="rounded-2xl overflow-hidden border border-borderWarm"><img src="${post.image}" alt="投稿写真" class="w-full h-56 object-cover" onerror="this.style.display='none'"></div>`
-          : '';
-
-        // いいねボタンの見た目定義
-        const likeBtnClass = post.likedByMe
-          ? 'border-sakura bg-rose-50 text-sakura'
-          : 'border-borderWarm bg-cream text-ink';
-        const heartIcon = post.likedByMe ? '❤️' : '🤍';
-
-        // コメント一覧部分
-        let commentsListHtml = '';
-        if (post.comments.length > 0) {
-          commentsListHtml = post.comments.map(c => `
-            <div class="bg-cream rounded-xl px-3 py-2 border border-borderWarm/70" style="font-size: 0.85em;">
-              <span class="font-bold text-matcha">${c.author} さん：</span>
-              <span class="text-ink">${c.text}</span>
-            </div>
-          `).join('');
-        } else {
-          commentsListHtml = `<p class="text-inkLight text-center py-2" style="font-size: 0.8em;">まだコメントはありません。下のボタンで一言送れます。</p>`;
-        }
-
-        // ワンタップ定型文ボタン
-        const quickBtnsHtml = quickComments.map(text => `
-          <button onclick="addQuickComment(${post.id}, '${text}')" class="min-h-[44px] px-3 py-2 bg-white border-2 border-matcha/50 text-matcha font-bold rounded-xl active:scale-95 transition text-left" style="font-size: 0.8em;">
-            「${text}」
-          </button>
-        `).join('');
-
-        card.innerHTML = `
-          <!-- 投稿者ヘッダー -->
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-12 h-12 rounded-full bg-cream border-2 border-borderWarm flex items-center justify-center text-2xl shrink-0">
-                ${post.avatar}
-              </div>
-              <div>
-                <p class="font-black text-ink leading-tight" style="font-size: 1em;">${post.author} さん</p>
-                <div class="flex items-center gap-2 mt-0.5">
-                  <p class="text-inkLight font-medium" style="font-size: 0.75em;">${post.time}</p>
-                  ${moodBadgeHtml}
-                </div>
-              </div>
-            </div>
-            ${post.isMine ? '<span class="bg-mikanLight text-mikan font-bold px-2.5 py-1 rounded-lg" style="font-size: 0.7em;">あなた</span>' : ''}
-          </div>
-
-          <!-- 本文 -->
-          <p class="text-ink leading-relaxed whitespace-pre-wrap" style="font-size: 0.98em;">${post.content}</p>
-
-          <!-- 写真 -->
-          ${imageHtml}
-
-          <!-- アクションボタン（大きく押しやすく） -->
-          <div class="grid grid-cols-2 gap-3 pt-2">
-            <button id="like-btn-${post.id}" onclick="toggleLike(${post.id})" class="min-h-[52px] border-2 ${likeBtnClass} font-bold rounded-2xl flex items-center justify-center gap-2 active:scale-95 transition shadow-sm">
-              <span class="text-xl">${heartIcon}</span>
-              <span style="font-size: 0.85em;">うれしいね！</span>
-              <span class="font-black ml-0.5">${post.likes}</span>
-            </button>
-
-            <button onclick="toggleComments(${post.id})" class="min-h-[52px] border-2 border-borderWarm bg-cream text-ink font-bold rounded-2xl flex items-center justify-center gap-2 active:scale-95 transition shadow-sm">
-              <span class="text-xl">💬</span>
-              <span style="font-size: 0.85em;">コメント</span>
-              <span class="font-black ml-0.5">${post.comments.length}</span>
-            </button>
-          </div>
-
-          <!-- コメントエリア（開閉式） -->
-          <div id="comments-area-${post.id}" class="${post.showComments ? '' : 'hidden'} pt-3 mt-2 border-t-2 border-dashed border-borderWarm space-y-3">
-            <div class="space-y-2">
-              ${commentsListHtml}
-            </div>
-            <div class="bg-matchaLight/60 p-3 rounded-2xl border border-matcha/20">
-              <p class="font-bold text-matcha mb-2" style="font-size: 0.78em;">▼ ボタンを押すだけで簡単にコメントできます</p>
-              <div class="flex flex-wrap gap-2">
-                ${quickBtnsHtml}
-              </div>
-            </div>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    // いいね！（うれしいね！）の切り替え
-    function toggleLike(postId) {
-      const post = posts.find(p => p.id === postId);
-      if (!post) return;
-      post.likedByMe = !post.likedByMe;
-      post.likes += post.likedByMe ? 1 : -1;
-      renderPosts();
-
-      const btn = document.getElementById(`like-btn-${postId}`);
-      if (btn && post.likedByMe) {
-        btn.classList.add('animate-pop');
-      }
-      if (post.likedByMe) {
-        showToast('「うれしいね！」を送りました ❤️');
-      }
-    }
-
-    // コメント欄の開閉
-    function toggleComments(postId) {
-      const post = posts.find(p => p.id === postId);
-      if (!post) return;
-      post.showComments = !post.showComments;
-      renderPosts();
-    }
-
-    // 定型文コメントを追加
-    function addQuickComment(postId, text) {
-      const post = posts.find(p => p.id === postId);
-      if (!post) return;
-      post.comments.push({
-        author: currentUser.name,
-        text: text
-      });
-      post.showComments = true;
-      renderPosts();
-      showToast(`「${text}」とコメントしました`);
-    }
-
-    // ==============================
-    // 投稿作成機能
-    // ==============================
-    function selectPostMood(moodId) {
-      selectedPostMood = moodId;
-      renderMoodButtons();
-    }
-
-    function setDiaryVisibility(isPublic) {
-      selectedIsPublic = isPublic;
-      const pubBtn = document.getElementById('vis-public-btn');
-      const priBtn = document.getElementById('vis-private-btn');
-      const submitBtn = document.getElementById('submit-diary-btn');
-
-      if (isPublic) {
-        pubBtn.className = 'min-h-[54px] border-2 border-matcha bg-matchaLight text-matcha font-black rounded-2xl flex flex-col items-center justify-center p-2 transition active:scale-95';
-        priBtn.className = 'min-h-[54px] border-2 border-borderWarm bg-cream text-inkLight font-bold rounded-2xl flex flex-col items-center justify-center p-2 transition active:scale-95';
-        if (submitBtn) submitBtn.innerHTML = '<span>日記をのこす（みんなに公開）</span><span class="text-xl">📤</span>';
-      } else {
-        pubBtn.className = 'min-h-[54px] border-2 border-borderWarm bg-cream text-inkLight font-bold rounded-2xl flex flex-col items-center justify-center p-2 transition active:scale-95';
-        priBtn.className = 'min-h-[54px] border-2 border-matcha bg-matchaLight text-matcha font-black rounded-2xl flex flex-col items-center justify-center p-2 transition active:scale-95';
-        if (submitBtn) submitBtn.innerHTML = '<span>自分だけの日記を保存する</span><span class="text-xl">🔒</span>';
-      }
-    }
-
-    function selectSamplePhoto(url) {
-      selectedPhotoUrl = url;
-      document.getElementById('preview-img').src = url;
-      document.getElementById('selected-photo-preview').classList.remove('hidden');
-      showToast('写真を選びました');
-    }
-
-    function handleFileUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        selectedPhotoUrl = e.target.result;
-        document.getElementById('preview-img').src = selectedPhotoUrl;
-        document.getElementById('selected-photo-preview').classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearSelectedPhoto() {
-      selectedPhotoUrl = null;
-      document.getElementById('preview-img').src = '';
-      document.getElementById('selected-photo-preview').classList.add('hidden');
-    }
-
-    function submitNewPost() {
-      const textEl = document.getElementById('post-text');
-      const content = textEl.value.trim();
-
-      if (!content && !selectedPhotoUrl) {
-        showToast('お話か写真をどちらか入れてくださいね');
-        textEl.focus();
+    function renderPosts(rows) {
+      const el = document.getElementById("posts-list");
+      if (!rows.length) {
+        el.innerHTML = '<p class="meta">まだ投稿はありません。</p>';
         return;
       }
-
-      const now = new Date();
-      const dateStr = `${now.getMonth() + 1}/${now.getDate()}（今日）`;
-      const finalContent = content || '写真を投稿しました。';
-
-      // 自分の日記ログには公開・非公開にかかわらず必ず保存
-      myDiaryLogs.unshift({
-        id: Date.now(),
-        date: dateStr,
-        mood: selectedPostMood,
-        text: finalContent,
-        isPublic: selectedIsPublic
-      });
-
-      if (selectedIsPublic) {
-        const newPost = {
-          id: Date.now(),
-          author: currentUser.name,
-          avatar: currentUser.avatar,
-          time: 'たった今',
-          mood: selectedPostMood,
-          isPublic: true,
-          content: finalContent,
-          image: selectedPhotoUrl,
-          likes: 0,
-          likedByMe: false,
-          isMine: true,
-          comments: [],
-          showComments: false
-        };
-        posts.unshift(newPost);
-        renderPosts();
-        switchTab('home');
-        showToast('みんなに日記を公開しました！');
-      } else {
-        switchTab('weekly');
-        showToast('自分だけの日記（非公開）を保存しました 🔒');
-      }
-
-      // GAS環境ならスプレッドシートにも保存
-      if (isGAS) {
-        google.script.run
-          .withFailureHandler(err => showToast('保存エラー：' + err.message))
-          .addDiary({
-            author: currentUser.name,
-            avatar: currentUser.avatar,
-            mood: selectedPostMood,
-            text: finalContent,
-            isPublic: selectedIsPublic
-          });
-      }
-
-      textEl.value = '';
-      clearSelectedPhoto();
-      setDiaryVisibility(true);
-    }
-
-    // ==============================
-    // 週間ふりかえり & Gemini API連携
-    // ==============================
-    function renderWeeklyView() {
-      // 1. 気分回数カウント
-      const statsEl = document.getElementById('weekly-mood-stats');
-      statsEl.innerHTML = moodOptions.map(m => {
-        const count = myDiaryLogs.filter(log => log.mood === m.id).length;
-        return `
-          <div class="border-2 ${m.color} rounded-2xl py-2 px-1">
-            <div class="text-2xl leading-none">${m.emoji}</div>
-            <div class="font-bold mt-1" style="font-size: 0.65em;">${m.label}</div>
-            <div class="font-black mt-0.5" style="font-size: 1em;">${count}<span style="font-size: 0.65em;">回</span></div>
-          </div>
-        `;
-      }).join('');
-
-      // 2. 保存済みの週間記録
-      const savedEl = document.getElementById('saved-weekly-list');
-      savedEl.innerHTML = savedWeeklyRecords.map(rec => `
-        <div class="bg-surface border-2 border-matcha/30 rounded-2xl p-4 shadow-sm space-y-2">
-          <p class="font-black text-matcha" style="font-size: 0.88em;">📅 ${rec.range}</p>
-          <p class="text-ink leading-relaxed whitespace-pre-wrap" style="font-size: 0.9em;">${rec.summary}</p>
+      el.innerHTML = rows.map(r => `
+        <div class="item">
+          <div>${escapeHtml(r.mood || "")} <strong>${escapeHtml(r.user_name)}</strong>：${escapeHtml(r.content)}</div>
+          <div class="meta">${escapeHtml(r.created_at || "")}</div>
         </div>
-      `).join('');
-
-      // 3. 自分の短文日記一覧
-      const diaryEl = document.getElementById('my-diaries-list');
-      diaryEl.innerHTML = myDiaryLogs.map(log => {
-        const mood = moodOptions.find(m => m.id === log.mood) || moodOptions[0];
-        const visBadge = log.isPublic
-          ? '<span class="bg-matchaLight text-matcha px-2 py-0.5 rounded-md font-bold" style="font-size: 0.68em;">🌏 公開</span>'
-          : '<span class="bg-cream text-inkLight border border-borderWarm px-2 py-0.5 rounded-md font-bold" style="font-size: 0.68em;">🔒 非公開</span>';
-        return `
-          <div class="bg-surface border border-borderWarm rounded-xl p-3 flex items-start gap-3">
-            <span class="text-2xl shrink-0">${mood.emoji}</span>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="font-bold text-inkLight" style="font-size: 0.78em;">${log.date}</span>
-                ${visBadge}
-              </div>
-              <p class="text-ink leading-snug" style="font-size: 0.88em;">${log.text}</p>
-            </div>
-          </div>
-        `;
-      }).join('');
+      `).join("");
     }
 
-    async function generateWeeklySummary() {
-      const btn = document.getElementById('generate-weekly-btn');
-      const loading = document.getElementById('weekly-loading');
-      const textarea = document.getElementById('weekly-summary-text');
-
-      btn.disabled = true;
-      btn.classList.add('opacity-50');
-      loading.classList.remove('hidden');
-
-      const logPayload = myDiaryLogs.map(l => {
-        const m = moodOptions.find(x => x.id === l.mood);
-        return {
-          date: l.date,
-          moodLabel: m ? m.label : '',
-          text: l.text
-        };
-      });
-
-      // GAS環境ならサーバー側（Code.gs）で安全にGemini APIを呼び出す
-      if (isGAS) {
-        google.script.run
-          .withSuccessHandler(text => {
-            textarea.value = text;
-            showToast('Geminiで1週間のまとめを作成しました！');
-            loading.classList.add('hidden');
-            btn.disabled = false;
-            btn.classList.remove('opacity-50');
-          })
-          .withFailureHandler(err => {
-            textarea.value = `（AI作成に失敗したため下書きを表示します）今週もたくさんの記録を残されましたね。無理せずご自分のペースでお過ごしください。`;
-            showToast('エラー：' + err.message);
-            loading.classList.add('hidden');
-            btn.disabled = false;
-            btn.classList.remove('opacity-50');
-          })
-          .generateWeeklySummaryOnServer(logPayload);
+    function renderDiaries(rows) {
+      const el = document.getElementById("diaries-list");
+      if (!rows.length) {
+        el.innerHTML = '<p class="meta">まだ日記はありません。</p>';
         return;
       }
+      el.innerHTML = rows.map(r => `
+        <div class="item">
+          <div>${escapeHtml(r.mood)} <strong>${escapeHtml(r.user_name)}</strong> [${escapeHtml(r.visibility)}]</div>
+          <div>${escapeHtml(r.content)}</div>
+          <div class="meta">${escapeHtml(r.created_at || "")}</div>
+        </div>
+      `).join("");
+    }
 
-      const logText = logPayload.map(l => `・${l.date} [${l.moodLabel}] ${l.text}`).join('\n');
-      const systemPrompt = 'あなたはシニア向けの温かい見守り日記アシスタントです。以下の1週間分の気分と短文日記をもとに、本人をやさしくねぎらい、振り返りが楽しくなるような自然な日本語で3〜4文（150〜200文字程度）の「週間記録」を作成してください。難しい言葉や箇条書きは使わないでください。';
-      const userQuery = `今週の記録：\n${logText}`;
-      const apiKey = "";
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
+    async function refreshAll() {
       try {
-        const response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: userQuery }] }],
-            systemInstruction: { parts: [{ text: systemPrompt }] }
-          })
-        });
-
-        if (!response.ok) throw new Error('API Error');
-        const result = await response.json();
-        const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) {
-          textarea.value = text.trim();
-          showToast('Geminiで1週間のまとめを作成しました！');
-        } else {
-          throw new Error('Empty response');
-        }
+        setStatus("データを読み込み中...");
+        const [posts, diaries] = await Promise.all([
+          dbApi.fetchPosts(),
+          dbApi.fetchDiaries()
+        ]);
+        renderPosts(posts);
+        renderDiaries(diaries);
+        setStatus("Supabase 接続OK");
       } catch (err) {
-        // 通信できない環境でもプロトタイプ体験できるようフォールバック文を作成
-        const counts = moodOptions.map(m => `${m.label}${myDiaryLogs.filter(l => l.mood === m.id).length}回`).join('、');
-        textarea.value = `今週はたくさんの出来事を記録されましたね（${counts}）。「${myDiaryLogs[0]?.text || 'おだやかな毎日'}」など、小さな楽しみを大切に過ごされた一週間でした。来週も無理せず、ご自分のペースでお過ごしくださいね。`;
-        showToast('まとめ文の下書きを作成しました（修正して保存できます）');
-      } finally {
-        loading.classList.add('hidden');
-        btn.disabled = false;
-        btn.classList.remove('opacity-50');
+        console.error(err);
+        setStatus(`読み込みエラー: ${err.message || err}`, true);
       }
     }
 
-    function saveWeeklyRecord() {
-      const textarea = document.getElementById('weekly-summary-text');
-      const text = textarea.value.trim();
-      if (!text) {
-        showToast('先に「まとめる」ボタンを押すか、文章を入力してくださいね');
-        return;
-      }
+    // --- イベント登録 ---
+    document.getElementById("post-submit").addEventListener("click", async () => {
+      const user_name = document.getElementById("post-user").value.trim() || "匿名";
+      const mood = document.getElementById("post-mood").value;
+      const content = document.getElementById("post-content").value.trim();
+      if (!content) return setStatus("投稿内容を入力してください。", true);
 
-      const now = new Date();
-      const range = `${now.getMonth() + 1}/${now.getDate()} までの1週間の記録`;
-      savedWeeklyRecords.unshift({
-        id: Date.now(),
-        range: range,
-        summary: text
-      });
-
-      // GAS環境ならスプレッドシートにも保存
-      if (isGAS) {
-        google.script.run
-          .withFailureHandler(err => showToast('保存エラー：' + err.message))
-          .saveWeeklyReview({
-            author: currentUser.name,
-            range: range,
-            summary: text
-          });
-      }
-
-      textarea.value = '';
-      renderWeeklyView();
-      showToast('週間記録を保存しました！📚');
-    }
-
-    // ==============================
-    // お知らせ（回覧板・行事予定）描画
-    // ==============================
-    function renderNotices() {
-      const container = document.getElementById('notices-list');
-      container.innerHTML = '';
-
-      notices.forEach(notice => {
-        const card = document.createElement('div');
-        card.className = 'bg-surface border-2 border-borderWarm rounded-2xl p-4 shadow-sm space-y-3';
-
-        const badgeColor = notice.type === '大切なお知らせ'
-          ? 'bg-rose-100 text-sakura'
-          : 'bg-matchaLight text-matcha';
-
-        let joinBtnHtml = '';
-        if (notice.canJoin) {
-          const btnStyle = notice.joined
-            ? 'bg-matcha text-white border-[#365B41]'
-            : 'bg-white text-matcha border-matcha';
-          const btnText = notice.joined
-            ? '✅ 参加します（登録済み）'
-            : '✋ この行事に参加します';
-          joinBtnHtml = `
-            <button onclick="toggleJoinNotice(${notice.id})" class="w-full min-h-[54px] border-2 ${btnStyle} font-black rounded-2xl transition active:scale-95 shadow-sm flex items-center justify-center gap-2">
-              <span>${btnText}</span>
-            </button>
-          `;
-        }
-
-        card.innerHTML = `
-          <div class="flex items-center gap-2">
-            <span class="px-3 py-1 rounded-lg font-bold ${badgeColor}" style="font-size: 0.78em;">${notice.type}</span>
-          </div>
-          <h3 class="font-black text-ink leading-snug" style="font-size: 1.1em;">${notice.title}</h3>
-          <div class="bg-cream rounded-xl p-3 space-y-1.5 border border-borderWarm" style="font-size: 0.88em;">
-            <p><span class="font-bold text-inkLight">📅 いつ：</span><span class="font-bold text-ink">${notice.date}</span></p>
-            <p><span class="font-bold text-inkLight">📍 場所：</span><span class="font-bold text-ink">${notice.place}</span></p>
-          </div>
-          <p class="text-ink leading-relaxed" style="font-size: 0.92em;">${notice.desc}</p>
-          ${joinBtnHtml}
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    function toggleJoinNotice(noticeId) {
-      const notice = notices.find(n => n.id === noticeId);
-      if (!notice) return;
-      notice.joined = !notice.joined;
-      renderNotices();
-      if (notice.joined) {
-        showToast('「参加します」と連絡しました！');
-      } else {
-        showToast('参加の連絡を取り消しました');
-      }
-    }
-
-    // ==============================
-    // マイページ機能
-    // ==============================
-    function updateProfileStats() {
-      const myPosts = posts.filter(p => p.isMine);
-      const totalLikes = myPosts.reduce((sum, p) => sum + p.likes, 0);
-      document.getElementById('stat-posts').textContent = myPosts.length;
-      document.getElementById('stat-likes').textContent = totalLikes;
-    }
-
-    function applyCurrentUserToUI() {
-      document.getElementById('header-user-name').textContent = currentUser.name;
-      document.getElementById('profile-display-name').textContent = `${currentUser.name} さん`;
-      document.getElementById('profile-display-bio').textContent = currentUser.bio;
-      document.getElementById('edit-name').value = currentUser.name;
-      document.getElementById('edit-bio').value = currentUser.bio;
-      // 次回から何もしなくてもログインできるよう端末に記憶
       try {
-        localStorage.setItem('wakuwaku_current_user', JSON.stringify(currentUser));
-      } catch (e) {}
-    }
-
-    function loadDataForCurrentUser() {
-      if (isGAS) {
-        google.script.run
-          .withSuccessHandler(data => {
-            if (data.posts) posts = data.posts;
-            if (data.myDiaries) myDiaryLogs = data.myDiaries;
-            if (data.weeklyRecords) savedWeeklyRecords = data.weeklyRecords;
-            renderPosts();
-            renderWeeklyView();
-            updateProfileStats();
-          })
-          .getInitialData(currentUser.name);
-      } else {
-        posts.forEach(p => { p.isMine = (p.author === currentUser.name); });
-        renderPosts();
-        renderWeeklyView();
-        updateProfileStats();
+        await dbApi.createPost({ user_name, mood, content });
+        document.getElementById("post-content").value = "";
+        await refreshAll();
+        setStatus("投稿を保存しました。");
+      } catch (err) {
+        console.error(err);
+        setStatus(`投稿エラー: ${err.message || err}`, true);
       }
-    }
-
-    function renderPassIcons() {
-      const grid = document.getElementById('passicon-grid');
-      if (!grid) return;
-      grid.innerHTML = passIcons.map(icon => {
-        const active = selectedPassIcon === icon.id;
-        const cls = active
-          ? 'border-mikan bg-mikanLight ring-2 ring-mikan/40'
-          : 'border-borderWarm bg-cream';
-        return `
-          <button type="button" onclick="selectPassIcon('${icon.id}')" class="min-h-[68px] border-2 ${cls} rounded-2xl flex flex-col items-center justify-center p-2 transition active:scale-95">
-            <span class="text-3xl leading-none">${icon.emoji}</span>
-            <span class="font-bold text-ink mt-1" style="font-size: 0.68em;">${icon.label}</span>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function selectPassIcon(iconId) {
-      selectedPassIcon = iconId;
-      renderPassIcons();
-    }
-
-    function openAccountModal() {
-      document.getElementById('login-name-input').value = currentUser.name;
-      document.getElementById('login-error-msg').classList.add('hidden');
-      renderPassIcons();
-      document.getElementById('account-modal').classList.remove('hidden');
-    }
-
-    function closeAccountModal() {
-      document.getElementById('account-modal').classList.add('hidden');
-    }
-
-    function submitAccountSwitch() {
-      const name = document.getElementById('login-name-input').value.trim();
-      const errEl = document.getElementById('login-error-msg');
-      errEl.classList.add('hidden');
-
-      if (!name) {
-        errEl.textContent = 'お名前を入れてくださいね';
-        errEl.classList.remove('hidden');
-        return;
-      }
-
-      const finishLogin = (userObj) => {
-        currentUser = {
-          name: userObj.name,
-          avatar: userObj.avatar || '👵',
-          bio: userObj.bio || 'どうぞよろしくお願いします！'
-        };
-        applyCurrentUserToUI();
-        closeAccountModal();
-        loadDataForCurrentUser();
-        switchTab('home');
-        showToast(`${currentUser.name} さんでログインしました！`);
-      };
-
-      if (isGAS) {
-        google.script.run
-          .withSuccessHandler(res => {
-            if (res && res.ok) {
-              finishLogin(res.user);
-            } else {
-              errEl.textContent = (res && res.message) || 'お名前かあいことばが違うようです';
-              errEl.classList.remove('hidden');
-            }
-          })
-          .withFailureHandler(err => {
-            errEl.textContent = '通信エラー：' + err.message;
-            errEl.classList.remove('hidden');
-          })
-          .verifyUserWithIcon(name, selectedPassIcon);
-      } else {
-        const found = localUsers.find(u => u.name === name);
-        if (!found) {
-          finishLogin({ name: name, avatar: '👵', bio: 'どうぞよろしくお願いします！' });
-        } else if (found.passIcon !== selectedPassIcon) {
-          errEl.textContent = 'あいことば（絵文字）が違うようです';
-          errEl.classList.remove('hidden');
-        } else {
-          finishLogin(found);
-        }
-      }
-    }
-
-    function saveProfile() {
-      const newName = document.getElementById('edit-name').value.trim();
-      const newBio = document.getElementById('edit-bio').value.trim();
-
-      if (!newName) {
-        showToast('お名前を入力してくださいね');
-        return;
-      }
-
-      // 自分の過去投稿の名前も更新
-      posts.forEach(p => {
-        if (p.isMine) p.author = newName;
-      });
-
-      currentUser.name = newName;
-      currentUser.bio = newBio || 'よろしくお願いします。';
-      applyCurrentUserToUI();
-
-      renderPosts();
-      showToast('お名前とごあいさつを保存しました！');
-    }
-
-    // 初期描画
-    window.addEventListener('DOMContentLoaded', () => {
-      // 端末に記憶されているログイン情報を自動復元（通常は何もしなくてOK）
-      try {
-        const saved = localStorage.getItem('wakuwaku_current_user');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.name) currentUser = parsed;
-        }
-      } catch (e) {}
-
-      applyCurrentUserToUI();
-      renderMoodButtons();
-      renderPosts();
-      renderNotices();
-      renderWeeklyView();
-      updateProfileStats();
-
-      // GAS環境ならスプレッドシートから最新データを読み込む
-      loadDataForCurrentUser();
     });
+
+    document.getElementById("diary-submit").addEventListener("click", async () => {
+      const user_name = document.getElementById("diary-user").value.trim() || "匿名";
+      const mood = document.getElementById("diary-mood").value;
+      const visibility = document.getElementById("diary-visibility").value;
+      const content = document.getElementById("diary-content").value.trim();
+      if (!content) return setStatus("日記内容を入力してください。", true);
+
+      try {
+        await dbApi.createDiary({ user_name, mood, content, visibility });
+        document.getElementById("diary-content").value = "";
+        await refreshAll();
+        setStatus("日記を保存しました。");
+      } catch (err) {
+        console.error(err);
+        setStatus(`日記エラー: ${err.message || err}`, true);
+      }
+    });
+
+    refreshAll();
   </script>
 </body>
 </html>
